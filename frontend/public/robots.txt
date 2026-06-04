@@ -1,0 +1,41 @@
+# ikVerse.ai Robots.txt
+
+# Allow all bots to crawl most pages
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /staff
+Disallow: /company
+Disallow: /login
+Disallow: /signup
+Disallow: /onboarding
+Disallow: /context-selection
+Allow: /estimator
+Allow: /projects
+Allow: /public
+
+# Specific rules for major search engines
+User-agent: Googlebot
+Allow: /
+Disallow: /dashboard
+Disallow: /staff
+Disallow: /company
+Disallow: /login
+Disallow: /signup
+
+User-agent: Bingbot
+Allow: /
+Disallow: /dashboard
+Disallow: /staff
+Disallow: /company
+Disallow: /login
+Disallow: /signup
+
+# Crawl delay and request rate
+User-agent: *
+Crawl-delay: 1
+Request-rate: 1/5s
+
+# Sitemap location
+Sitemap: https://ikverse.app/sitemap.xml
+Sitemap: https://ikverse.app/sitemap-pages.xml

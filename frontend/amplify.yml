@@ -1,0 +1,25 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - echo "Node version:"
+        - node --version
+        - echo "NPM version:"
+        - npm --version
+        - echo "Installing dependencies..."
+        - npm ci --verbose
+        - echo "Dependencies installed successfully"
+    build:
+      commands:
+        - echo "Starting build..."
+        - npm run build -- --mode production
+        - echo "Build completed successfully"
+        - ls -la dist || echo "dist directory check"
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*

@@ -1,0 +1,834 @@
+import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { Sparkles, Coins, ShoppingCart, Wand2, Check, Download, ImageIcon, RefreshCw,Lightbulb, Loader2 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import { 
+  RoomType, 
+  DesignStyle, 
+  RoomDimensions, 
+  ROOM_TYPES, 
+  DESIGN_STYLES, 
+  CREDIT_PACKAGES,
+  ROOM_UNITS,
+  CreditPackage 
+} from '@/types/aiRenders';
+import { CreditAPI, PaymentAPI, AuthAPI, Token, AIRenderAPI } from '@/lib/api';
+import { processCreditPayment } from '@/lib/payment';
+
+export function AIRendersModule() {
+  const [roomType, setRoomType] = useState<RoomType | ''>('');
+  const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
+  const [designStyle, setDesignStyle] = useState<DesignStyle | ''>('');
+  const [dimensions, setDimensions] = useState<RoomDimensions>({
+    width: 0,
+    length: 0,
+    ceilingHeight: 0,
+  });
+  const [prompt, setPrompt] = useState('');
+  const [promptSuggestions, setPromptSuggestions] = useState<Array<{ promptId: string; prompt: string; title?: string }>>([]);
+  const [selectedPromptId, setSelectedPromptId] = useState<string | null>(null);
+  const [credits, setCredits] = useState(0);
+  const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
+  const [loadingCredits, setLoadingCredits] = useState(true);
+  const [creditPackages, setCreditPackages] = useState<any[]>([]);
+  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [imageDescription, setImageDescription] = useState<string>('');
+  const { toast } = useToast();
+
+  // Get available units based on selected room type
+  const availableUnits = roomType ? ROOM_UNITS[roomType] : [];
+
+  // Reset selected units when room type changes
+  const handleRoomTypeChange = (value: RoomType) => {
+    setRoomType(value);
+    setSelectedUnits([]);
+  };
+
+  // Toggle unit selection
+  const toggleUnit = (unit: string) => {
+    setSelectedUnits(prev => 
+      prev.includes(unit) 
+        ? prev.filter(u => u !== unit)
+        : [...prev, unit]
+    );
+  };
+
+  // Fetch user credits and packages on mount
+  useEffect(() => {
+    fetchCredits();
+    fetchCreditPackages();
+  }, []);
+
+  const fetchCredits = async () => {
+    const token = Token.get();
+    if (!token) {
+      setLoadingCredits(false);
+      return;
+    }
+
+    try {
+      const response = await CreditAPI.getUserCredits(token);
+      if (response?.success) {
+        setCredits(response.credits || 0);
+      }
+    } catch (err: any) {
+      console.error('Error fetching credits:', err);
+    } finally {
+      setLoadingCredits(false);
+    }
+  };
+
+  const fetchCreditPackages = async () => {
+    try {
+      const response = await CreditAPI.getPackages();
+      if (response?.success && response?.packages) {
+        setCreditPackages(response.packages);
+      }
+    } catch (err: any) {
+      console.error('Error fetching credit packages:', err);
+    }
+  };
+
+  const isFormValid = roomType && designStyle && dimensions.width > 0 && 
+    dimensions.length > 0 && dimensions.ceilingHeight > 0 && prompt.trim();
+
+  const canGeneratePrompt = roomType && designStyle && dimensions.width > 0 && 
+    dimensions.length > 0 && dimensions.ceilingHeight > 0;
+
+  const handleGeneratePrompt = async () => {
+    if (!canGeneratePrompt) {
+      toast({
+        title: "Missing Information",
+        description: "Please select room type, design style, and enter dimensions first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const token = Token.get();
+    if (!token) {
+      toast({
+        title: "Error",
+        description: "Please login to generate prompts",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGeneratingPrompt(true);
+    
+    try {
+      const response = await AIRenderAPI.generatePrompt({
+        roomType,
+        designStyle,
+        dimensions,
+        units: selectedUnits,
+      }, token);
+
+      const prompts = Array.isArray(response?.prompts) ? response.prompts : [];
+      const fallbackPrompt = typeof response?.prompt === 'string' ? response.prompt : '';
+
+      if (response?.success && (prompts.length > 0 || fallbackPrompt)) {
+        if (prompts.length > 0) {
+          setPromptSuggestions(prompts);
+          setSelectedPromptId(prompts[0].promptId ?? null);
+          setPrompt(prompts[0].prompt ?? '');
+        } else {
+          setPromptSuggestions([{ promptId: 'fallback_1', prompt: fallbackPrompt, title: 'Suggested Prompt' }]);
+          setSelectedPromptId('fallback_1');
+          setPrompt(fallbackPrompt);
+        }
+        toast({
+          title: "Prompt Generated!",
+          description: prompts.length > 1
+            ? `AI has created ${prompts.length} prompt suggestions.`
+            : "AI has created a design prompt based on your selections.",
+        });
+      } else {
+        throw new Error(response?.error || 'Failed to generate prompt');
+      }
+    } catch (err: any) {
+      console.error('Error generating prompt:', err);
+      toast({
+        title: "Generation Failed",
+        description: err.message || "Failed to generate prompt. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeneratingPrompt(false);
+    }
+  };
+
+  const handleGenerate = async () => {
+    if (credits < 1) {
+      toast({
+        title: "Insufficient Credits",
+        description: "Please purchase more credits to generate renders.",
+        variant: "destructive",
+      });
+      setShowPurchaseModal(true);
+      return;
+    }
+
+    const token = Token.get();
+    if (!token) {
+      toast({
+        title: "Error",
+        description: "Please login to generate renders",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    setGeneratedImage(null);
+    setImageDescription('');
+    
+    try {
+      const response = await AIRenderAPI.generate({
+        roomType,
+        designStyle,
+        dimensions,
+        units: selectedUnits,
+        prompt
+      }, token);
+
+      if (response?.success && response?.imageUrl) {
+        setGeneratedImage(response.imageUrl);
+        setImageDescription(response.description || '');
+        setCredits(response.remainingCredits || credits - 1);
+        
+        toast({
+          title: "Render Generated!",
+          description: response.saved 
+            ? "Your AI render has been created and saved to your Design Library." 
+            : "Your AI render has been created successfully.",
+        });
+      } else {
+        throw new Error(response?.error || 'No image was generated');
+      }
+    } catch (err: any) {
+      console.error('Error generating render:', err);
+      toast({
+        title: "Generation Failed",
+        description: err.message || "Failed to generate render. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleDownload = () => {
+    if (!generatedImage) return;
+    
+    const link = document.createElement('a');
+    link.href = generatedImage;
+    link.download = `ai-render-${roomType}-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "Download Started",
+      description: "Your render is being downloaded.",
+    });
+  };
+
+  const handlePurchase = async () => {
+    if (!selectedPackage) return;
+
+    const token = Token.get();
+    if (!token) {
+      toast({
+        title: "Error",
+        description: "Please login to purchase credits",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Get user info for payment
+    let user: { name?: string; email?: string; phone?: string } = {};
+    try {
+      const userResponse = await AuthAPI.me(token);
+      if (userResponse?.user) {
+        user = {
+          name: userResponse.user.name,
+          email: userResponse.user.email,
+          phone: userResponse.user.phone,
+        };
+      }
+    } catch (err) {
+      console.error('Error fetching user:', err);
+    }
+
+    // Find the package ID from backend packages
+    // First try to find by ID if selectedPackage has one
+    let backendPackage = selectedPackage.id 
+      ? creditPackages.find(pkg => pkg.id === selectedPackage.id)
+      : null;
+    
+    // If not found by ID, try matching by credits and price
+    if (!backendPackage) {
+      backendPackage = creditPackages.find(pkg => {
+        const pkgPrice = parseFloat(pkg.price?.toString() || pkg.price || '0');
+        const selectedPrice = parseFloat(selectedPackage.price?.toString() || selectedPackage.price || '0');
+        return pkg.credits === selectedPackage.credits && 
+               Math.abs(pkgPrice - selectedPrice) < 0.01; // Allow small floating point differences
+      });
+    }
+
+    if (!backendPackage) {
+      // If still not found and we have packages, use the first one as fallback
+      // Otherwise show error
+      if (creditPackages.length === 0) {
+        toast({
+          title: "Error",
+          description: "No credit packages available. Please contact support.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      // Log for debugging
+      console.error('Package matching failed:', {
+        selectedPackage,
+        creditPackages,
+      });
+      
+      toast({
+        title: "Error",
+        description: "Package not found. Please refresh and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Process payment
+    await processCreditPayment(
+      backendPackage.id,
+      selectedPackage.name || `${selectedPackage.credits} Credits`,
+      selectedPackage.price,
+      user,
+      async () => {
+        // Payment successful - refresh credits
+        await fetchCredits();
+        setShowPurchaseModal(false);
+        toast({
+          title: "Payment Successful!",
+          description: `You've purchased ${selectedPackage.credits} credits.`,
+        });
+      },
+      (error) => {
+        toast({
+          title: 'Payment Failed',
+          description: error || 'Payment could not be processed. Please try again.',
+          variant: 'destructive',
+        });
+      }
+    );
+  };
+
+  return (
+    <div className="p-6 lg:p-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="max-w-4xl mx-auto"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20">
+              <Sparkles className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">AI Renders</h1>
+              <p className="text-sm text-muted-foreground">
+                Generate stunning interior design visualizations
+              </p>
+            </div>
+          </div>
+          
+          {/* Credits Display */}
+          <div className="flex items-center gap-3">
+            <Card className="border-border/50 bg-card/50">
+              <CardContent className="flex items-center gap-2 py-2 px-4">
+                <Coins className="w-5 h-5 text-yellow-500" />
+                <span className="font-semibold">{credits}</span>
+                <span className="text-sm text-muted-foreground">credits</span>
+              </CardContent>
+            </Card>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setShowPurchaseModal(true)}
+            >
+              <ShoppingCart className="w-4 h-4 mr-2" />
+              Buy Credits
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Form */}
+          <Card className="lg:col-span-2 border-border/50 bg-card/50 backdrop-blur-sm">
+            <CardHeader>
+              <CardTitle className="text-lg">Room Configuration</CardTitle>
+              <CardDescription>
+                Fill in the details to generate your AI render
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Room Type */}
+              <div className="space-y-2">
+                <Label htmlFor="room-type">Room Type</Label>
+                <Select value={roomType} onValueChange={(v) => handleRoomTypeChange(v as RoomType)}>
+                  <SelectTrigger id="room-type">
+                    <SelectValue placeholder="Select room type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ROOM_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Add Units - Multi-select chips */}
+              {roomType && availableUnits.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <Label>Add Units</Label>
+                    {selectedUnits.length > 0 && (
+                      <Badge variant="secondary" className="text-xs">
+                        {selectedUnits.length} selected
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2 p-4 rounded-xl border border-border/50 bg-muted/20">
+                    {availableUnits.map((unit) => {
+                      const isSelected = selectedUnits.includes(unit);
+                      return (
+                        <motion.button
+                          key={unit}
+                          type="button"
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => toggleUnit(unit)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-lg text-sm font-medium transition-all border",
+                            isSelected
+                              ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                              : "bg-background text-foreground border-border/50 hover:border-primary/50 hover:bg-accent/50"
+                          )}
+                        >
+                          <span className="flex items-center gap-1.5">
+                            {isSelected && <Check className="w-3.5 h-3.5" />}
+                            {unit}
+                          </span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Select the furniture and elements you want in your render
+                  </p>
+                </motion.div>
+              )}
+
+              {/* Dimensions */}
+              <div className="space-y-2">
+                <Label>Room Dimensions (in feet)</Label>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <Label htmlFor="width" className="text-xs text-muted-foreground">Width</Label>
+                    <Input
+                      id="width"
+                      type="number"
+                      placeholder="Width"
+                      value={dimensions.width || ''}
+                      onChange={(e) => setDimensions(prev => ({ ...prev, width: parseFloat(e.target.value) || 0 }))}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="length" className="text-xs text-muted-foreground">Length</Label>
+                    <Input
+                      id="length"
+                      type="number"
+                      placeholder="Length"
+                      value={dimensions.length || ''}
+                      onChange={(e) => setDimensions(prev => ({ ...prev, length: parseFloat(e.target.value) || 0 }))}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="height" className="text-xs text-muted-foreground">Ceiling Height</Label>
+                    <Input
+                      id="height"
+                      type="number"
+                      placeholder="Height"
+                      value={dimensions.ceilingHeight || ''}
+                      onChange={(e) => setDimensions(prev => ({ ...prev, ceilingHeight: parseFloat(e.target.value) || 0 }))}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Design Style */}
+              <div className="space-y-2">
+                <Label htmlFor="design-style">Design Style</Label>
+                <Select value={designStyle} onValueChange={(v) => setDesignStyle(v as DesignStyle)}>
+                  <SelectTrigger id="design-style">
+                    <SelectValue placeholder="Select design style" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DESIGN_STYLES.map((style) => (
+                      <SelectItem key={style.value} value={style.value}>
+                        {style.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Prompt */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="prompt">Design Prompt</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleGeneratePrompt}
+                    disabled={!canGeneratePrompt || isGeneratingPrompt}
+                    className="gap-2"
+                  >
+                    {isGeneratingPrompt ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Lightbulb className="w-4 h-4" />
+                        Suggest Prompts
+                      </>
+                    )}
+                  </Button>
+                </div>
+                <Textarea
+                  id="prompt"
+                  placeholder="Describe your vision including materials, finishes, colors, and atmosphere... e.g., 'Walnut wood veneer wardrobes with matte brass handles, textured wallpaper in sage green, warm LED cove lighting, and plush cream carpet."
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={4}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Be specific about finisher materials (laminate, veneer, lacquer), colors, textures, and lighting for accurate renders.
+                </p>
+
+                {promptSuggestions.length > 0 && (
+                  <div className="space-y-3 pt-2">
+                    <p className="text-xs text-muted-foreground">Click a suggestion to use it:</p>
+                    <div className="space-y-2">
+                      {promptSuggestions.map((item, idx) => {
+                        const active = selectedPromptId === item.promptId;
+                        return (
+                          <button
+                            key={item.promptId || `${idx}`}
+                            type="button"
+                            onClick={() => {
+                              setSelectedPromptId(item.promptId ?? null);
+                              setPrompt(item.prompt ?? '');
+                            }}
+                            className={cn(
+                              "w-full text-left rounded-xl border p-3 transition-colors",
+                              active
+                                ? "border-primary bg-primary/5"
+                                : "border-border/60 bg-background hover:border-primary/40"
+                            )}
+                          >
+                            <div className="flex items-start gap-2">
+                              <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">
+                                {idx + 1}
+                              </span>
+                              <p className="text-sm leading-6 text-foreground/90">{item.prompt}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Generate Button */}
+              <Button 
+                className="w-full" 
+                size="lg"
+                disabled={!isFormValid || isGenerating}
+                onClick={handleGenerate}
+              >
+                {isGenerating ? (
+                  <>
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                    >
+                      <Sparkles className="w-5 h-5 mr-2" />
+                    </motion.div>
+                    Generating Render...
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="w-5 h-5 mr-2" />
+                    Generate Render (1 Credit)
+                  </>
+                )}
+              </Button>
+
+              {/* Generated Image Preview */}
+              {(generatedImage || isGenerating) && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="space-y-4"
+                >
+                  <Separator />
+                  <div className="space-y-3">
+                    <Label className="flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4" />
+                      Generated Render
+                    </Label>
+                    
+                    <div className="relative rounded-xl overflow-hidden border border-border/50 bg-muted/20">
+                      {isGenerating ? (
+                        <div className="aspect-video flex items-center justify-center">
+                          <div className="flex flex-col items-center gap-3">
+                            <motion.div
+                              animate={{ rotate: 360 }}
+                              transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                            >
+                              <Sparkles className="w-10 h-10 text-primary" />
+                            </motion.div>
+                            <p className="text-sm text-muted-foreground">Generating your render...</p>
+                            <p className="text-xs text-muted-foreground">This may take 30-60 seconds</p>
+                          </div>
+                        </div>
+                      ) : generatedImage && (
+                        <img 
+                          src={generatedImage} 
+                          alt="AI Generated Interior Render"
+                          className="w-full aspect-video object-cover"
+                        />
+                      )}
+                    </div>
+
+                    {generatedImage && !isGenerating && (
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          className="flex-1"
+                          onClick={handleDownload}
+                        >
+                          <Download className="w-4 h-4 mr-2" />
+                          Download
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          className="flex-1"
+                          onClick={handleGenerate}
+                          disabled={!isFormValid || credits < 1}
+                        >
+                          <RefreshCw className="w-4 h-4 mr-2" />
+                          Regenerate
+                        </Button>
+                      </div>
+                    )}
+
+                    {imageDescription && !isGenerating && (
+                      <p className="text-xs text-muted-foreground italic">
+                        {imageDescription}
+                      </p>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Credits Info */}
+          <Card className="border-border/50 bg-card/50 backdrop-blur-sm h-fit">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Coins className="w-5 h-5 text-yellow-500" />
+                Credit Packages
+              </CardTitle>
+              <CardDescription>
+                Purchase credits for AI renders
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {(creditPackages.length > 0 ? creditPackages : CREDIT_PACKAGES).map((pkg: any) => {
+                const packageData = creditPackages.length > 0 ? pkg : {
+                  id: pkg.id,
+                  name: pkg.name,
+                  credits: pkg.credits,
+                  price: parseFloat(pkg.price?.toString() || pkg.price),
+                  description: pkg.description,
+                  popular: pkg.popular,
+                };
+                return (
+                <motion.button
+                  key={pkg.id}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    setSelectedPackage(pkg);
+                    setShowPurchaseModal(true);
+                  }}
+                  className={cn(
+                    "w-full p-4 rounded-xl border text-left transition-all",
+                    pkg.popular 
+                      ? "border-primary bg-primary/5 shadow-glow" 
+                      : "border-border/50 hover:border-border hover:bg-accent/30"
+                  )}
+                >
+                  {pkg.popular && (
+                    <Badge className="mb-2 bg-primary text-primary-foreground text-xs">
+                      Most Popular
+                    </Badge>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="font-bold text-xl">{pkg.credits}</span>
+                      <span className="text-sm text-muted-foreground ml-1">credits</span>
+                    </div>
+                    <span className="font-semibold text-lg">₹{pkg.price.toLocaleString()}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ₹{(packageData.price / packageData.credits).toFixed(0)} per credit
+                  </p>
+                </motion.button>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Purchase Modal */}
+        <Dialog open={showPurchaseModal} onOpenChange={setShowPurchaseModal}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Purchase Credits</DialogTitle>
+              <DialogDescription>
+                Select a credit package to continue
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4 py-4">
+              {(creditPackages.length > 0 ? creditPackages : CREDIT_PACKAGES).map((pkg: any) => {
+                const packageData = creditPackages.length > 0 ? pkg : {
+                  id: pkg.id,
+                  name: pkg.name,
+                  credits: pkg.credits,
+                  price: parseFloat(pkg.price?.toString() || pkg.price),
+                  description: pkg.description,
+                  popular: pkg.popular,
+                };
+                return (
+                <motion.button
+                  key={pkg.id}
+                  whileHover={{ scale: 1.01 }}
+                  whileTap={{ scale: 0.99 }}
+                  onClick={() => setSelectedPackage(pkg)}
+                  className={cn(
+                    "w-full p-4 rounded-xl border text-left transition-all flex items-center justify-between",
+                    selectedPackage?.id === pkg.id
+                      ? "border-primary bg-primary/5" 
+                      : "border-border/50 hover:border-border"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      "w-5 h-5 rounded-full border-2 flex items-center justify-center",
+                      selectedPackage?.id === pkg.id 
+                        ? "border-primary bg-primary" 
+                        : "border-muted-foreground"
+                    )}>
+                      {selectedPackage?.id === pkg.id && (
+                        <Check className="w-3 h-3 text-primary-foreground" />
+                      )}
+                    </div>
+                    <div>
+                      <span className="font-semibold">{pkg.credits} Credits</span>
+                      {pkg.popular && (
+                        <Badge variant="outline" className="ml-2 text-xs">Best Value</Badge>
+                      )}
+                    </div>
+                  </div>
+                  <span className="font-bold">₹{packageData.price.toLocaleString()}</span>
+                </motion.button>
+                );
+              })}
+            </div>
+
+            <Separator />
+
+            {selectedPackage && (
+              <div className="space-y-4 pt-4">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Package</span>
+                  <span>{selectedPackage.credits} Credits</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Price</span>
+                  <span>₹{selectedPackage.price.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Tax (18% GST)</span>
+                  <span>₹{Math.round(selectedPackage.price * 0.18).toLocaleString()}</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between font-semibold">
+                  <span>Total</span>
+                  <span>₹{Math.round(selectedPackage.price * 1.18).toLocaleString()}</span>
+                </div>
+                
+                <Button 
+                  className="w-full" 
+                  size="lg"
+                  onClick={handlePurchase}
+                >
+                  Proceed to Payment
+                </Button>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </motion.div>
+    </div>
+  );
+}
+

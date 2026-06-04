@@ -1,0 +1,896 @@
+/* ===== Auth / Blueprint styles ===== */
+html,
+body,
+:root {
+  height: 100%;
+}
+
+/* main 2-column shell */
+.ik-auth-shell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100vh;
+  background: #f6f8fc;
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+/* ========== LEFT SIDE ========== */
+.ik-auth-left {
+  position: relative;
+  background: #1156ff;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  height: 100%;
+  overflow: auto;
+  min-width: 0;
+}
+
+.ik-auth-left::after {
+  content: none;
+}
+
+/* pill */
+.ik-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(8, 19, 30, 0.28);
+  border: 1.25px solid rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+  padding: 0.45rem 1.15rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: none;
+  width: max-content;
+  max-width: 100%;
+}
+
+.ik-dot {
+  width: 8px;
+  height: 8px;
+  background: #1ad183;
+  border-radius: 9999px;
+}
+
+.ik-left-title {
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  line-height: 1.08;
+  font-weight: 700;
+  margin-top: 1.25rem;
+  margin-bottom: 0.75rem;
+  word-break: break-word;
+}
+
+.ik-left-sub {
+  max-width: 28rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: clamp(0.85rem, 2vw, 1rem);
+  word-break: break-word;
+}
+
+/* ========== RIGHT SIDE ========== */
+.ik-auth-right {
+  background: #f6f8fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2rem;
+  overflow: auto;
+  min-width: 0;
+}
+
+/* card on the right */
+.ik-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  padding: 2.5rem 2.75rem;
+  width: 90%;
+  max-width: 480px;
+  min-width: 320px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+}
+
+.ik-card-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ik-card-sub {
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+  color: #64748b;
+}
+
+/* labels + inputs */
+.ik-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.ik-label-sm {
+  font-size: 0.8rem;
+}
+
+.ik-input {
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #f9fafb;
+  padding: 0.9rem 0.9rem;
+  font-size: 0.95rem;
+  color: #0f172a;
+  outline: none;
+}
+
+.ik-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+
+.ik-input::placeholder {
+  color: rgba(15, 23, 42, 0.45);
+}
+
+/* +91 box */
+.ik-phone-prefix {
+  display: flex;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  background: #f8fafc;
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  color: #0f172a;
+}
+
+/* Send OTP bar - default (disabled look) */
+.ik-otp-btn {
+  width: 100%;
+  background: #e5e9f0;
+  border-radius: 12px;
+  border: none;
+  padding: 0.95rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #3b4a60;
+  transition: all 0.15s ease-out;
+}
+
+/* Send OTP when number is valid (use this class in JSX) */
+.ik-otp-btn--active {
+  background: var(--ik-blue, #2563eb);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.35);
+}
+
+.ik-otp-btn--active:hover {
+  background: #1e4fd6;
+}
+
+.ik-error {
+  font-size: 0.85rem;
+  color: #e11d48;
+}
+
+.ik-link-muted {
+  font-size: 0.85rem;
+  color: #2563eb;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ik-link-muted:hover {
+  text-decoration: underline;
+}
+
+.ik-login-card {
+  width: 560px;
+  max-width: 600px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.ik-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.ik-login-divider .line {
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.ik-login-divider .label {
+  white-space: nowrap;
+}
+
+.ik-login-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: #6b7280;
+}
+
+.ik-login-footer .muted {
+  color: #6b7280;
+}
+
+.ik-login-footer .link {
+  border: none;
+  background: none;
+  color: #2563eb;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ik-login-footer .link.primary:hover,
+.ik-login-footer .link:hover {
+  text-decoration: underline;
+}
+
+/* main CTA */
+.ik-primary-btn {
+  width: 100%;
+  border-radius: 16px;
+  padding: 0.6rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: none;
+  background: #dbe2e8;
+  color: #475569;
+  transition: all 0.12s ease-out;
+  cursor: pointer;
+}
+
+/* Create account / Login active (apply when form valid) */
+.ik-primary-btn--ik {
+  background: var(--ik-blue, #2E6DCC);
+  color: #ffffff;
+  box-shadow: 0 12px 22px rgba(31, 94, 187, 0.28);
+}
+
+.ik-primary-btn--ik:hover {
+  filter: brightness(0.99);
+}
+
+/* disabled/fallback for modal button */
+.ik-primary-btn--disabled {
+  background: #d4d9df;
+  color: #707a86;
+  cursor: not-allowed;
+}
+
+/* ========== Overlays (role + forgot) ========== */
+
+.ik-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 10, 0.35);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.ik-modal {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 1.5rem 1.5rem 1.4rem;
+  width: 420px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+}
+
+.ik-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ik-modal-header h3 {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.ik-modal-sub {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.25rem;
+}
+
+.ik-modal-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.07);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* make close button darker so it shows on white modal */
+.ik-modal-close--dark {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  font-weight: 500;
+}
+
+/* ========== Role selector dialog (if used) ========== */
+
+.ik-role-modal {
+  background: #060d17;
+  border: 1px solid rgba(102, 191, 213, 0.15);
+  border-radius: 22px;
+  padding: 1.5rem 1.5rem 1.25rem;
+  width: 640px;
+  color: #ffffff;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+}
+
+.ik-role-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.2rem;
+}
+
+.ik-role-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.ik-role-option-lg {
+  background: rgba(5, 124, 156, 0.06);
+  border: 1px solid rgba(102, 191, 213, 0.14);
+  border-radius: 18px;
+  padding: 1rem 1rem 1rem 1.1rem;
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  transition: 0.15s ease;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ik-role-option-lg:hover {
+  background: rgba(5, 124, 156, 0.15);
+  border-color: rgba(102, 191, 213, 0.4);
+}
+
+.ik-role-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 16px;
+  background: rgba(102, 191, 213, 0.1);
+  border: 1px solid rgba(102, 191, 213, 0.3);
+}
+
+.ik-role-arrow {
+  margin-left: auto;
+  font-size: 1rem;
+  opacity: 0.4;
+}
+
+.ik-role-foot {
+  margin-top: 1.2rem;
+  font-size: 0.65rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* ========== Responsive ========== */
+
+@media (max-width: 1024px) {
+  .ik-auth-shell {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .ik-auth-left {
+    min-height: 260px;
+    padding: 3rem 1.5rem 1.5rem;
+  }
+
+  .ik-auth-right {
+    padding: 2.5rem 1.25rem 2.5rem;
+  }
+
+  .ik-card {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .ik-login-card {
+    padding: 2rem 1.75rem;
+  }
+
+  .ik-auth-left::before,
+  .ik-auth-left::after {
+    opacity: 0.3;
+  }
+}
+
+@media (max-width: 560px) {
+  .ik-left-title {
+    font-size: 2.1rem;
+  }
+  .ik-card {
+    border-radius: 22px;
+    padding: 1.5rem 1.25rem 1.5rem;
+  }
+}
+
+/* icon box in role selector */
+.ik-role-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 16px;
+  background: rgba(102, 191, 213, 0.08);
+  border: 1px solid rgba(102, 191, 213, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(195, 239, 255, 0.95);
+  flex-shrink: 0;
+  margin-right: 0.5rem;
+}
+
+.ik-role-icon-box svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+
+.ik-role-option-lg:hover {
+  background: rgba(5, 124, 156, 0.18);
+  border-color: rgba(102, 191, 213, 0.4);
+}
+
+/* reset modal css */
+.ik-modal-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ik-modal-close--dark {
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+/* === role selector flex adjustments === */
+.ik-role-modal .flex::-webkit-scrollbar {
+  height: 4px;
+}
+.ik-role-modal .flex::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.15);
+  border-radius: 9999px;
+}
+/* ensure cards don't stretch too tall in flex row */
+.ik-role-option-lg {
+  align-items: center;
+}
+
+/* === role selector responsive layout === */
+.ik-role-modal.ik-role-modal--wide {
+  width: min(880px, 100%);
+}
+
+.ik-role-grid {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: 1fr; /* mobile: 1 per row */
+  margin-top: 0.9rem;
+}
+
+@media (min-width: 640px) {
+  .ik-role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 992px) {
+  .ik-role-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* make sure cards stay aligned */
+.ik-role-option-lg {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1rem 1rem;
+  border-radius: 18px;
+}
+
+/* Auth Login Form */
+.auth-login {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #0f172a;
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.auth-login h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  text-align: center;
+}
+
+.auth-login .subtitle {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #6b7280;
+  text-align: center;
+}
+
+/* Tabs */
+.auth-login .tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 75%;
+  gap: 4px;
+  margin: 0 auto;
+}
+
+.auth-login .tab-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding: 9px 10px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+.auth-login .tab-trigger.active {
+  background: #e8f0ff;
+  color: #2563eb;
+  border-color: #cdddfd;
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.12);
+}
+
+/* Form layout */
+.auth-login form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth-login .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auth-login label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+}
+.auth-login .helper {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+/* Inputs */
+.auth-login .input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 400;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+.auth-login .input::-webkit-outer-spin-button,
+.auth-login .input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.auth-login .input[type="number"] {
+  -moz-appearance: textfield;
+}
+.auth-login .input:focus {
+  border-color: #1f4fdc;
+  box-shadow: none;
+}
+.auth-login .input.error {
+  border-color: #ef4444;
+  padding-right: 40px;
+}
+.auth-login .phone-row {
+  display: flex;
+  gap: 8px;
+}
+.auth-login .code-select {
+  width: 118px;
+  height: 40px;
+  padding: 0 10px 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: 'DM Sans', "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", system-ui, -apple-system, sans-serif;
+  line-height: 1.1;
+  appearance: none;
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  background-image: url("data:image/svg+xml,%3csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M1.5 1.75L6 6.25L10.5 1.75' stroke='%23343a40' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+  transition: box-shadow 140ms ease, transform 140ms ease;
+}
+.auth-login .code-select option {
+  font-size: 14px;
+}
+.auth-login .code-select:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  transform: translateY(-1px);
+}
+.auth-login .error {
+  font-size: 13px;
+  color: #ef4444;
+}
+
+/* Password toggle */
+.auth-login .password-wrap {
+  position: relative;
+}
+.auth-login .toggle-visibility {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+.auth-login .toggle-visibility:hover {
+  color: #0f172a;
+}
+
+/* Links */
+.auth-login .inline-link {
+  font-size: 14px;
+  color: #2563eb;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.auth-login .inline-link:hover {
+  text-decoration: underline;
+}
+
+/* Buttons */
+.auth-login .btn {
+  width: 100%;
+  height: 40px;
+  border: none;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+.auth-login .btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.auth-login .btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+/* Divider */
+.auth-login .divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.auth-login .divider::before {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+.auth-login .divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+.auth-login .divider-text {
+  position: relative;
+  padding: 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #6b7280;
+  background: transparent;
+}
+
+/* OTP view */
+.auth-login .otp-title {
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+  color: #0f172a;
+}
+.auth-login .otp-subtitle {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #6b7280;
+  text-align: center;
+}
+
+/* Signup */
+.auth-signup {
+  width: min(480px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.signup-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.signup-roles .tab-trigger {
+  width: 100%;
+  justify-content: center;
+}
+
+.signup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 10px;
+  row-gap: 8px;
+}
+
+.auth-signup form {
+  gap: 10px;
+}
+
+.auth-signup .field {
+  gap: 3px;
+}
+
+.auth-signup .input {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.signup-terms {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.signup-terms input {
+  width: 16px;
+  height: 16px;
+}
+
+.signup-terms .link {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.signup-terms .link:hover {
+  text-decoration: underline;
+}
+
+.signup-submit {
+  width: 100%;
+}
+
+.signup-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 0;
+  margin-bottom: 4px;
+}
+
+.signup-divider .line {
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.signup-divider .label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.signup-switch {
+  text-align: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.signup-switch .link {
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.signup-switch .link:hover,
+.signup-switch .inline-link:hover {
+  text-decoration: underline;
+}
+
+.error-text {
+  font-size: 12px;
+  color: #e11d48;
+}
+
+.success-text {
+  font-size: 12px;
+  color: #16a34a;
+}
